@@ -4,7 +4,7 @@ import android.graphics.Bitmap
 import kotlin.math.abs
 
 data class BoardRect(val left: Int, val top: Int, val size: Int)
-data class RecognizedBoard(val rect: BoardRect, val fen: String)
+data class RecognizedBoard(val rect: BoardRect, val fen: String, val linesX: Int, val linesY: Int)
 
 object BoardRecognizer {
 
@@ -15,13 +15,15 @@ object BoardRecognizer {
 
         for (r in 0..7) {
             for (c in 0..7) {
-                val cx = rect.left + c * cellSize
-                val cy = rect.top + r * cellSize
-                val cell = Bitmap.createBitmap(bitmap, cx, cy, cellSize, cellSize)
+                val cx = (rect.left + c * cellSize).coerceIn(0, bitmap.width - 1)
+                val cy = (rect.top + r * cellSize).coerceIn(0, bitmap.height - 1)
+                val w = cellSize.coerceAtMost(bitmap.width - cx).coerceAtLeast(1)
+                val h = cellSize.coerceAtMost(bitmap.height - cy).coerceAtLeast(1)
+                val cell = Bitmap.createBitmap(bitmap, cx, cy, w, h)
                 board[r][c] = classifyCell(cell)
             }
         }
-        return RecognizedBoard(rect, buildFen(board))
+        return RecognizedBoard(rect, buildFen(board), 9, 9)
     }
 
     private fun findBoardRect(bmp: Bitmap): BoardRect? {
