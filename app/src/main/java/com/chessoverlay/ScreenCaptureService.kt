@@ -35,12 +35,14 @@ class ScreenCaptureService : Service() {
         if (intent?.action == ACTION_START) {
             val code = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
             val data: Intent? = intent.getParcelableExtra(EXTRA_RESULT_DATA)
-            startCapture(code, data)
+            if (data != null) {
+                startCapture(code, data)
+            }
         }
         return START_STICKY
     }
 
-    private fun startCapture(code: Int, data: Intent?) {
+    private fun startCapture(code: Int, data: Intent) {
         val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         projection = mpm.getMediaProjection(code, data) ?: return
 
