@@ -1,5 +1,7 @@
 package com.chessoverlay
 
+import kotlin.math.abs
+
 object SimpleEngine {
 
     private val VALUES = mapOf(
@@ -21,14 +23,8 @@ object SimpleEngine {
         return best?.let { uci(it) }
     }
 
-    private data class State(
-        val board: Array<CharArray>,
-        var turn: Char
-    )
-    private data class Move(
-        val fr: Int, val fc: Int, val tr: Int, val tc: Int,
-        val capture: Boolean = false
-    )
+    private data class State(val board: Array<CharArray>, var turn: Char)
+    private data class Move(val fr: Int, val fc: Int, val tr: Int, val tc: Int, val capture: Boolean = false)
 
     private fun parseFen(fen: String): State? {
         val rows = fen.split(" ")[0].split("/")
@@ -58,8 +54,7 @@ object SimpleEngine {
             if (t == 'p'){
                 val dir = if (turn == 'w') -1 else 1
                 val nr = r + dir
-                if (nr in 0..7 && b[nr][c] == ' ')
-                    ms.add(Move(r,c,nr,c))
+                if (nr in 0..7 && b[nr][c] == ' ') ms.add(Move(r,c,nr,c))
                 for (dc in listOf(-1,1)){
                     val nc = c + dc
                     if (nr in 0..7 && nc in 0..7 && isEnemy(b[nr][nc]))
@@ -128,8 +123,8 @@ object SimpleEngine {
         val ms = genMoves(st)
         if (ms.isEmpty()) return -100000 + (10 - depth) * 100
         var best = Int.MIN_VALUE
-        ms.sortByDescending { it.capture }
-        for (m in ms){
+        val sorted = ms.sortedByDescending { it.capture }
+        for (m in sorted){
             val sc = -negamax(applyMove(st, m), depth - 1)
             if (sc > best) best = sc
         }
