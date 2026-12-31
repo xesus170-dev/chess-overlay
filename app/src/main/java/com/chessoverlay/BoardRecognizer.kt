@@ -37,8 +37,8 @@ object BoardRecognizer {
         }
         val xp = FloatArray(w); val yp = FloatArray(h)
         for (y in 1 until h - 1) for (x in 1 until w - 1) {
-            xp[x] += abs(lum(x + 1, y) - lum(x - 1, y))
-            yp[y] += abs(lum(x, y + 1) - lum(x, y - 1))
+            xp[x] = xp[x] + abs(lum(x + 1, y) - lum(x - 1, y))
+            yp[y] = yp[y] + abs(lum(x, y + 1) - lum(x, y - 1))
         }
         val xg = filterGrid(findPeaks(xp))
         val yg = filterGrid(findPeaks(yp))
@@ -90,10 +90,8 @@ object BoardRecognizer {
                     0.587 * ((p shr 8) and 0xFF) +
                     0.114 * (p and 0xFF)).toInt()
         }
-        // фон — по 4 углам
         val corners = listOf(lum(0), lum(s-1), lum((s-1)*s), lum(s*s-1))
         val bg = corners.average().toInt()
-        // центральная зона
         var pieceCnt = 0
         var pieceSum = 0
         val x0 = s/5; val x1 = s*4/5
@@ -106,7 +104,6 @@ object BoardRecognizer {
         val avg = pieceSum / maxOf(1, pieceCnt)
         val color = if (bg < 128) (if (avg > bg) 'w' else 'b')
                     else (if (avg < bg) 'b' else 'w')
-        // определяем высоту/ширину силуэта
         var minY = s; var maxY = 0; var minX = s; var maxX = 0
         for (y in 0 until s) for (x in 0 until s) {
             val l = lum(y*s + x)
