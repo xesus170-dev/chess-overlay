@@ -1,9 +1,12 @@
 name: Build APK
 
 on:
-  push:
-    branches: [ main, master ]
   workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Причина запуска'
+        required: false
+        default: 'manual build'
 
 jobs:
   build:
@@ -19,7 +22,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Android SDK (command-line tools)
+      - name: Install Android SDK
         run: |
           set -e
           mkdir -p $HOME/android-sdk/cmdline-tools
