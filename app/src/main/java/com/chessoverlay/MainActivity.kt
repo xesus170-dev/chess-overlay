@@ -1,14 +1,19 @@
 package com.chessoverlay
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
@@ -23,10 +28,10 @@ class MainActivity : AppCompatActivity() {
                 putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, result.resultCode)
                 putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, result.data)
             }
-            startForegroundService(svc)
+            ContextCompat.startForegroundService(this, svc)
             statusView.text = "Захват экрана запущен. Открой Chess."
         } else {
-            statusView.text = "Разрешение не выдано"
+            statusView.text = "Разрешение на захват не выдано"
         }
     }
 
@@ -35,6 +40,17 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         statusView = findViewById(R.id.statusView)
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    1001
+                )
+            }
+        }
+
         findViewById<Button>(R.id.btnCapture).setOnClickListener {
             val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             projectionLauncher.launch(mpm.createScreenCaptureIntent())
@@ -42,11 +58,12 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnOverlay).setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
+                statusView.text = "Разреши «Поверх других приложений» и нажми ещё раз"
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:$packageName")))
             } else {
-                startForegroundService(Intent(this, OverlayService::class.java))
-                statusView.text = "Оверлей запущен"
+                ContextCompat.startForegroundService(this, Intent(this, OverlayService::class.java))
+                statusView.text = "Оверлей запущен. Открой Chess."
             }
         }
     }
