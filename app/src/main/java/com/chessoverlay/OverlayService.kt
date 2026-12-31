@@ -29,17 +29,17 @@ class OverlayService : Service() {
         arrow = ArrowView(this)
         text = TextView(this).apply {
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#AA000000"))
+            setBackgroundColor(Color.parseColor("#CC000000"))
             setPadding(24, 12, 24, 12)
-            textSize = 16f
-            text = "Анализ..."
+            textSize = 14f
+            text = "Анализ... (ждём кадр)"
         }
         root.addView(arrow)
         root.addView(text, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        ).apply { topMargin = 80 })
+        ).apply { topMargin = 60 })
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -57,23 +57,40 @@ class OverlayService : Service() {
     private fun startLoop() {
         Thread {
             var lastFen = ""
+            var lastUpdate = 0L
             while (running) {
                 try {
                     val frame = ScreenCaptureService.latestFrame
-                    if (frame != null) {
+                    if (frame == null) {
+                        if (System.currentTimeMillis() - lastUpdate > 2000) {
+                            lastUpdate = System.currentTimeMillis()
+                            handler.post { text.text = "Нет кадров. Разреши захват экрана." }
+                        }
+                    } else {
                         val rb = BoardRecognizer.recognize(frame)
-                        if (rb != null && rb.fen != lastFen) {
-                            lastFen = rb.fen
-                            val best = SimpleEngine.findBestMove(rb.fen)
-                            if (best != null) {
+                        if (rb != null) {
+                            if (rb.fen != lastFen) {
+                                lastFen = rb.fen
+                                val best = SimpleEngine.findBestMove(rb.fen)
                                 handler.post {
-                                    arrow.setMove(rb.rect, best)
-                                    text.text = "Лучший ход: $best"
+                                    text.text = if (best != null)
+                                        "Ход: $best | FEN: ${rb.fen.take(24)}..."
+                                    else
+                                        "Ходов нет | FEN: ${rb.fen.take(24)}..."
+                                    if (best != null) arrow.setMove(rb.rect, best)
+                                }
+                            } else {
+                                handler.post {
+                                    text.text = "Позиция не меняется: ${rb.fen.take(24)}..."
                                 }
                             }
+                        } else {
+                            handler.post { text.text = "Доска не распознана" }
                         }
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    handler.post { text.text = "Ошибка: ${e.message?.take(40)}" }
+                }
                 Thread.sleep(300)
             }
         }.start()
